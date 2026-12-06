@@ -2,8 +2,11 @@ name: Düsseldorf events
 
 on:
   schedule:
-    # щодня о 06:30 UTC (у Дюссельдорфі це 07:30 взимку і 08:30 влітку)
-    - cron: "30 6 * * *"
+    # GitHub рахує час за UTC, а Дюссельдорф переходить на літній/зимовий час.
+    # Тому є два запуски: бот сам перевіряє, що в Дюссельдорфі вже 09:00 або пізніше, і шле повідомлення один раз.
+    - cron: "0 7 * * *"     # літо: 09:00 у Дюссельдорфі
+    - cron: "0 8 * * *"     # зима: 09:00 у Дюссельдорфі
+    - cron: "30 10 * * *"   # запасний запуск, якщо ранковий не відбувся (повторно не надсилає)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -46,6 +49,7 @@ jobs:
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          RUN_HOUR: "9"
         run: python bot.py
 
       - name: Save state back to the repository
