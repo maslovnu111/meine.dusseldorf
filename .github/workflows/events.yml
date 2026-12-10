@@ -2,11 +2,17 @@ name: Düsseldorf events
 
 on:
   schedule:
-    # GitHub рахує час за UTC, а Дюссельдорф переходить на літній/зимовий час.
-    # Тому є два запуски: бот сам перевіряє, що в Дюссельдорфі вже 09:00 або пізніше, і шле повідомлення один раз.
-    - cron: "0 7 * * *"     # літо: 09:00 у Дюссельдорфі
-    - cron: "0 8 * * *"     # зима: 09:00 у Дюссельдорфі
-    - cron: "30 10 * * *"   # запасний запуск, якщо ранковий не відбувся (повторно не надсилає)
+    # GitHub запускає розклад із запізненням, а іноді пропускає окремі запуски (особливо рівно на початку години).
+    # Тому спроб кілька, і вони не на :00. Щоразу спрацьовує лише перша спроба після 09:00 за часом Дюссельдорфа;
+    # решта бачать, що повідомлення вже надіслано, і завершуються за кілька секунд. Час у UTC, тож покрито і зиму, і літо.
+    - cron: "7 7 * * *"
+    - cron: "37 7 * * *"
+    - cron: "7 8 * * *"
+    - cron: "37 8 * * *"
+    - cron: "7 9 * * *"
+    - cron: "37 9 * * *"
+    - cron: "7 10 * * *"
+    - cron: "7 11 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -28,19 +34,49 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Decide whether to run now
+        id: guard
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          now = datetime.now(ZoneInfo("Europe/Berlin"))
+          skip = False
+          if os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+              if now.hour < 9:
+                  skip = True
+                  print("Ще рано:", now.strftime("%H:%M"), "у Дюссельдорфі")
+              else:
+                  try:
+                      sent = json.load(open("data/state.json")).get("sent", {})
+                      if sent.get(now.date().isoformat()):
+                          skip = True
+                          print("На сьогодні вже надсилали")
+                  except Exception:
+                      pass
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("skip=" + ("true" if skip else "false") + "\n")
+          print("skip =", skip, "| Дюссельдорф:", now.strftime("%Y-%m-%d %H:%M"))
+          PY
+
       - uses: actions/setup-python@v5
+        if: steps.guard.outputs.skip != 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install dependencies
+        if: steps.guard.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
       - name: Install browser (for sites built by JavaScript)
+        if: steps.guard.outputs.skip != 'true'
         continue-on-error: true
         run: python -m playwright install --with-deps chromium
 
       - name: Run bot
+        if: steps.guard.outputs.skip != 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -53,7 +89,7 @@ jobs:
         run: python bot.py
 
       - name: Save state back to the repository
-        if: ${{ !inputs.dry_run }}
+        if: ${{ steps.guard.outputs.skip != 'true' && !inputs.dry_run }}
         run: |
           if [ -n "$(git status --porcelain data/)" ]; then
             git config user.name "events-bot"
