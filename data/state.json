@@ -4,7 +4,7 @@
  ],
  "health": {
   "ddorf_aktuell": {
-   "fails": 1
+   "fails": 0
   },
   "deals_mydealz": {
    "fails": 0
@@ -28,10 +28,10 @@
    "fails": 0
   },
   "vanityontour": {
-   "fails": 5
+   "fails": 6
   },
   "visit_calendar": {
-   "fails": 5
+   "fails": 6
   },
   "visit_highlights": {
    "fails": 0
@@ -41,9 +41,10 @@
   }
  },
  "items": {},
- "last_run": "2026-12-10T09:28:43+01:00",
+ "last_run": "2026-12-14T00:00:11+01:00",
  "seen": {
   "01a519674e4a3c94": "2026-12-06",
+  "0cfb357bcdea6e80": "2026-12-13",
   "0f95a81f74064106": "2026-12-06",
   "10aeade2b08bb929": "2026-12-06",
   "1526b51f76b0c98e": "2026-12-06",
@@ -129,6 +130,9 @@
    "today"
   ],
   "2026-12-10": [
+   "today"
+  ],
+  "2026-12-13": [
    "today"
   ]
  }
